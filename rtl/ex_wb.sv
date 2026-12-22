@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 13.11.2026 16:32:56
+// Create Date: 02.11.2026 15:29:59
 // Design Name: 
-// Module Name: if_id
+// Module Name: ex_wb
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -19,13 +19,17 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-
-module if_id(input logic [31:0] insn_d,
-input logic clk,
-output logic [31:0] insn_q
+import ex_mem_pkg::*;
+module ex_mem(input ex_mem_t d,
+output ex_mem_t q,
+input clk,
+input rst
     );
     
-    always_ff @(posedge clk) begin
-    insn_q<=insn_d;
+    always_ff @(posedge clk ) begin
+        if (rst)
+            q <= '0;
+        else
+            q <= d;
     end
 endmodule

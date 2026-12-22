@@ -35,7 +35,7 @@ typedef struct packed {
 
 typedef struct packed {
 
-    logic add, sub, shll, andr, orr, xorr, shrl, shra, slt, sltu, load, jal, jalr, lui, auipc;
+    logic add, sub, shll, andr, orr, xorr, shrl, shra, slt, sltu, load, store, jal, jalr, lui, auipc;
     
 }ctrl_s;
 

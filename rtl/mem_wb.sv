@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 10.11.2026 17:33:31
+// Create Date: 10.11.2026 17:21:45
 // Design Name: 
-// Module Name: wb
+// Module Name: mem_wb
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,18 +20,20 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module wb(input logic [4:0] rd,
-input logic [31:0] data_in,
-input clk,
-output logic[31:0] reg_p[31:0]
+module mem_wb(input logic[4:0] rd_d,
+input logic[31:0] out_d,
+input clk,rst,
+output logic [4:0]rd_q,
+output logic[31:0] out_q
     );
-    initial begin
-    for(int i=0;i<32;i++) begin
-    reg_p[i]=32'b0;
-    end
-    end
-    always_ff @(posedge clk) begin
-    if(rd!=5'b0) 
-    reg_p[rd]<=data_in;
-    end
+   always_ff @(posedge clk) begin
+   if (rst) begin
+   rd_q<=5'd0;
+   out_q<=32'd0;
+   end
+   else begin
+   rd_q<=rd_d;
+   out_q<=out_d;
+   end 
+   end 
 endmodule

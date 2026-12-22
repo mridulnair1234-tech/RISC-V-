@@ -30,32 +30,26 @@ input logic load,
 input logic[4:0] rd_ex, rd_wb, rd_mem,
 input logic [31:0] op_ex, op_mem, op_wb,
 input logic[4:0] rs1,rs2,
-output logic [31:0] mux_op1, mux_op2,
+output logic [31:0] mux_op1, mux_op2,mux_op_store1,
 output logic stall 
     );
     
-    logic [1:0] pla_rd_ex;
-    logic [1:0] pla_rd_mem;
-    logic [1:0] pla_rd_wb;
+    logic [1:0] pla_rd_ex,pla_rd_mem,pla_rd_wb;
+    logic [1:0] pla_store_op;
     logic [2:0] pla_op2;
     logic [2:0] pla_op1;
     logic [31:0] mux_regp2,mux_regp2_;
     logic [31:0] mux_regp1,mux_regp1_;
+    logic [31:0] mux_op_store2;
     logic [2:0] pla_mux_regp2;
-    always_comb begin : pla_rd_ex_blk
-    if(!rd_ex) 
-    pla_rd_ex={{rs2==rd_ex},{rs1==rd_ex}};
-    end : pla_rd_ex_blk
     
-    always_comb begin : pla_rd_mem_blk
-    if(!rd_mem) 
-    pla_rd_mem={{rs2==rd_mem},{rs1==rd_mem}};
-    end : pla_rd_mem_blk
+    always_comb begin : pla_rd_blk
     
-    always_comb begin : pla_rd_wb_blk
-    if(!rd_wb) 
-    pla_rd_wb={{rs2==rd_wb},{rs1==rd_wb}};
-    end : pla_rd_wb_blk
+    pla_rd_ex  = (rd_ex  != 5'd0) ? {(rs2 == rd_ex),  (rs1 == rd_ex)}  : 2'b00;
+    pla_rd_mem = (rd_mem != 5'd0) ? {(rs2 == rd_mem), (rs1 == rd_mem)} : 2'b00;
+    pla_rd_wb  = (rd_wb  != 5'd0) ? {(rs2 == rd_wb),  (rs1 == rd_wb)}  : 2'b00;
+   
+    end : pla_rd_blk
     
     always_comb begin : pla_op_blk
     casez ({ (pla_opcode[0] | pla_opcode[5]), load, pla_rd_ex[1], pla_rd_mem[1], pla_rd_wb[1] })
@@ -77,6 +71,12 @@ output logic stall
         3'b1?1:stall=1'b1;
         default:stall='0;
     endcase
+    casez({ pla_rd_ex[1], pla_rd_mem[1], pla_rd_wb[1]})
+        3'b1??: pla_store_op=2'b01;
+        3'b01?: pla_store_op=2'b10;
+        3'b001: pla_store_op=2'b11; 
+        default:pla_store_op=2'b00; 
+    endcase
     end : pla_op_blk
     
     always_comb begin : mux_op_blk
@@ -96,6 +96,12 @@ output logic stall
     3'b100:mux_op2=32'b0;
     default:mux_op2=32'b0;
     endcase
+    case(pla_store_op)
+    2'b00:mux_op_store1=mux_op_store2;
+    2'b01:mux_op_store1=op_ex;
+    2'b10:mux_op_store1=op_mem;
+    2'b11:mux_op_store1=op_wb;
+    endcase
     
     end : mux_op_blk
     
@@ -103,7 +109,7 @@ output logic stall
      
      mux_regp1_=reg_p[rs1];
      mux_regp2_=reg_p[rs2];
-     case({pla_opcode[9:8],pla_opcode[6:3],pla_opcode[1:0],pla_opcode[7]})
+     case({pla_opcode[9:3],pla_opcode[1:0]})
       9'b000000001: pla_mux_regp2 = 3'b001;   // RS2 REG REG
       9'b000000010: pla_mux_regp2 = 3'b010;   // IMM1 REG IMM
       9'b000000100: pla_mux_regp2 = 3'b010;   // IMM1 LOAD
@@ -126,8 +132,8 @@ output logic stall
      default:mux_regp2=32'b0;
      endcase
      
-     mux_regp1 = (pla_opcode[9] | pla_opcode[8] | pla_opcode[6]) ? mux_regp1_ : 32'b0;
-    
+     mux_regp1 = (pla_opcode[9] | pla_opcode[8] | pla_opcode[6]) ? 32'b0 : mux_regp1_;
+     mux_op_store2=pla_opcode[4]?mux_regp2_:32'd0;
      end : mux_regp_blk
      
      

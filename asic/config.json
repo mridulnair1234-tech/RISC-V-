@@ -1,0 +1,10 @@
+{
+  "DESIGN_NAME": "riscv_top",
+  "VERILOG_FILES": [
+    "dir::src/riscv_top.sv"
+  ],
+  "USE_SLANG": true,
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 10.0,
+  "FP_CORE_UTIL": 40
+}

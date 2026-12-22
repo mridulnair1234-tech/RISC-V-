@@ -24,7 +24,7 @@ module data_mem(input logic load,
 input logic store,
 input logic [2:0] store_funct,
 input logic [4:0] load_funct,
-input logic [7:0] add,
+input logic [31:0] add,
 input logic [31:0] op_store,
 input logic clk,
 output logic [31:0] mux_out
@@ -118,7 +118,7 @@ output logic [31:0] mux_out
   end : load_blk
   
   always_comb begin
-  mux_out=load?load_mux:op_store;
+  mux_out=load?load_mux:add;
   end
 endmodule
 

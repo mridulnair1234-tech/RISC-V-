@@ -8,13 +8,13 @@ input logic jalr,
 output logic [4:0] rs1,
 output logic [4:0] rs2,
 output logic [4:0] rd,
-output logic [5:0] pla_2,
-output logic [3:0] pla_1,
-output logic [9:0] pla_opcode,
-output logic [4:0] pla_load,
-output logic [2:0] pla_store,
-output logic [5:0] pla_branch,
 output ctrl_t ctrl);
+
+logic [5:0]  pla_2, pla_branch;
+logic [3:0]  pla_1;
+logic [9:0]  pla_opcode;
+logic [4:0]  pla_load;
+logic [2:0]  pla_store;
 
 logic [31:0] insn_mux;
 logic [6:0] opcode;

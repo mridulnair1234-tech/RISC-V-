@@ -4,13 +4,25 @@ module tb_riscv_corner_cases;
 
     logic        clk, rst;
     logic [31:0] imem_rdata, imem_addr;
+    logic [31:0] dmem_rdata, dmem_wdata;
+    logic [5:0]  dmem_addr;
+    logic [3:0]  strb;
     logic [31:0] debug_wb_data;
     logic [4:0]  debug_wb_rd;
 
     logic [31:0] insn_mem [63:0];
+    logic [31:0] dmem     [63:0];
 
     assign imem_rdata = insn_mem[imem_addr[7:2]];
-    
+    assign dmem_rdata = dmem[dmem_addr];
+
+    always_ff @(posedge clk) begin
+        if (strb[0]) dmem[dmem_addr][7:0]   <= dmem_wdata[7:0];
+        if (strb[1]) dmem[dmem_addr][15:8]  <= dmem_wdata[15:8];
+        if (strb[2]) dmem[dmem_addr][23:16] <= dmem_wdata[23:16];
+        if (strb[3]) dmem[dmem_addr][31:24] <= dmem_wdata[31:24];
+    end
+
     int errors = 0;
 
     initial clk = 0;
@@ -26,7 +38,10 @@ module tb_riscv_corner_cases;
     endtask
 
     initial begin
-        for (int i = 0; i < 64; i++) insn_mem[i] = 32'h0000_0013; // Default NOPs
+        for (int i = 0; i < 64; i++) begin
+            insn_mem[i] = 32'h0000_0013; // Default NOPs
+            dmem[i]     = 32'h0000_0000;
+        end
 
         // --- 1. LUI & AUIPC ---
         // [0] PC=0:  LUI   x1, 0xABCDE       -> x1 = 0xABCDE000

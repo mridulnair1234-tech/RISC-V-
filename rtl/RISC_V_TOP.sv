@@ -3,12 +3,16 @@ import id_ex_pkg1::*;
 import ex_mem_pkg::*;
 
 module riscv_top (
-     input  logic        clk,
+     input  logic       clk,
     input  logic        rst,
     input  logic [31:0] imem_rdata,
+    input logic [31:0] dmem_rdata,
     output logic [31:0] imem_addr,
     output logic [31:0] debug_wb_data,
-    output logic [4:0]  debug_wb_rd
+    output logic [4:0]  debug_wb_rd,
+    output logic [31:0] dmem_wdata,
+    output logic [5:0] dmem_addr,
+    output logic [3:0] strb
 );
 
     // Instruction Memory (64 x 32-bit words)
@@ -181,8 +185,11 @@ module riscv_top (
         .load_funct  (ex_mem_q.load_funct),
         .add         (ex_mem_q.out),
         .op_store    (ex_mem_q.op_store),
-        .clk         (clk),
-        .mux_out     (mem_mux_out)
+        .mux_out     (mem_mux_out),
+        .dmem_wdata  (dmem_wdata),
+        .dmem_rdata  (dmem_rdata),
+        .dmem_addr   (dmem_addr),
+        .strb        (strb)
     );
 
     // 8. MEM/WB Pipeline Register & Writeback Register File (WB)

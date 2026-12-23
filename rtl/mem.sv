@@ -26,19 +26,22 @@ input logic [2:0] store_funct,
 input logic [4:0] load_funct,
 input logic [31:0] add,
 input logic [31:0] op_store,
-input logic clk,
+input logic [31:0] dmem_rdata,
+output logic [31:0] dmem_wdata,
+output logic [5:0] dmem_addr,
+output logic [3:0] strb,
 output logic [31:0] mux_out
     );
-  logic [31:0] mem [63:0];
+    
   logic [3:0] pla_byte_en;
   logic [2:0] pla_store_sel;
   logic [31:0] store_mux;
   logic [15:0] load_half_mux;
   logic [7:0] load_byte_mux;
   logic [31:0] load_mux;
-   initial begin
-    for (int i = 0; i < 64; i++) mem[i] = '0;
-  end
+  
+  assign dmem_addr=add[7:2];
+  
   always_comb begin : store_pla
   case ({store_funct,add[1:0]})
     5'b001_00: pla_byte_en = 4'b0001; // byte0
@@ -50,7 +53,7 @@ output logic [31:0] mux_out
     5'b100_00: pla_byte_en = 4'b1111; // all bytes
     default:   pla_byte_en = 4'b0000; // not a store, or misaligned SH/SW
   endcase
-  
+ 
   case ({store_funct, add[1:0]})
     5'b001_00: pla_store_sel = 3'b001; // SB, offset 0
     5'b001_01: pla_store_sel = 3'b010; // SB, offset 1
@@ -62,6 +65,8 @@ output logic [31:0] mux_out
     default:   pla_store_sel = 3'b000; // npla_store_selor misaligned SH/SW
   endcase
   end : store_pla
+  
+  assign strb=pla_byte_en;
   
   always_comb begin : store_mux_blk
    case (pla_store_sel)
@@ -76,18 +81,7 @@ output logic [31:0] mux_out
    endcase
   end : store_mux_blk
   
-  always @(posedge clk) begin
-  if(store) begin
-   if(pla_byte_en[0])
-    mem[add[7:2]][7:0]<=store_mux[7:0];
-   if(pla_byte_en[1])
-    mem[add[7:2]][15:8]<=store_mux[15:8];
-    if(pla_byte_en[2])
-    mem[add[7:2]][23:16]<=store_mux[23:16];
-    if(pla_byte_en[3])
-    mem[add[7:2]][31:24]<=store_mux[31:24];
-   end
-  end
+  assign dmem_wdata = store_mux;
   
   always_comb begin : load_blk
   load_half_mux=0;
@@ -95,21 +89,21 @@ output logic [31:0] mux_out
   load_mux=0;
   if(load) begin
   case (add[1])
-  1'b0:load_half_mux=mem[add[7:2]][15:0];
-  1'b1:load_half_mux=mem[add[7:2]][31:16];
+  1'b0:load_half_mux=dmem_rdata[15:0];
+  1'b1:load_half_mux=dmem_rdata[31:16];
   endcase
   
   case (add[1:0])
-  2'b00:load_byte_mux=mem[add[7:2]][7:0];
-  2'b01:load_byte_mux=mem[add[7:2]][15:8];
-  2'b10:load_byte_mux=mem[add[7:2]][23:16];
-  2'b11:load_byte_mux=mem[add[7:2]][31:24]; 
+  2'b00:load_byte_mux=dmem_rdata[7:0];
+  2'b01:load_byte_mux=dmem_rdata[15:8];
+  2'b10:load_byte_mux=dmem_rdata[23:16];
+  2'b11:load_byte_mux=dmem_rdata[31:24]; 
   endcase
   
   case (load_funct)
   5'b00001:load_mux={{24{load_byte_mux[7]}},load_byte_mux};  //lb
   5'b00010:load_mux={{16{load_half_mux[15]}},load_half_mux}; //lh
-  5'b00100:load_mux=mem[add[7:2]];                           //lw
+  5'b00100:load_mux=dmem_rdata;                           //lw
   5'b01000:load_mux={24'b0,load_byte_mux};                   //lbu
   5'b10000:load_mux={16'b0,load_half_mux};                   //lhu
   default:load_mux=32'b0;                   
